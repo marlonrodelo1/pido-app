@@ -16,7 +16,8 @@
 # Lo que hace: compila para el simulador, instala limpio, arranca, espera y mira
 # si la app sigue viva y si la web se ha cargado una sola vez. Luego prueba un
 # enlace de restaurante con la app abierta y con la app cerrada (arranque en
-# frio), que es lo que cambia con UIScene. Deja capturas en el Escritorio.
+# frio), que es lo que cambia con UIScene. Las capturas se hacen a mano: el
+# 20-10-2026 `simctl io ... screenshot` se quedo colgado en esta Mac.
 #
 # NO usa `log show`: en esta Mac se quedo colgado el 20-10-2026.
 # No borra nada del entorno (regla 1): compila en su propia carpeta de /tmp.
@@ -115,13 +116,12 @@ CARGAS="${CARGAS:-0}"
 if [ "$CARGAS" -eq 1 ]; then
   echo "    OK: la web se ha cargado una vez"
 elif [ "$CARGAS" -eq 0 ]; then
-  echo "    FALLO: la web no se ha cargado (pantalla negra). Mira la captura."
+  echo "    FALLO: la web no se ha cargado (pantalla negra). Mira el simulador."
   FALLOS=1
 else
   echo "    FALLO: la web se ha cargado $CARGAS veces (dos ventanas). Revisar el SceneDelegate."
   FALLOS=1
 fi
-xcrun simctl io "$UDID" screenshot "$HOME/Desktop/prueba-pidoo-ios${VERSION_SIM}-arranque.png" >/dev/null 2>&1 || true
 
 echo "==> 4/4  Enlaces ($ENLACE_PRUEBA)"
 if [ "$FALLOS" -eq 0 ]; then
@@ -134,7 +134,6 @@ if [ "$FALLOS" -eq 0 ]; then
     echo "    FALLO: la app se cerro al recibir el enlace con la app abierta"
     FALLOS=1
   fi
-  xcrun simctl io "$UDID" screenshot "$HOME/Desktop/prueba-pidoo-ios${VERSION_SIM}-enlace-abierta.png" >/dev/null 2>&1 || true
 
   # Con la app cerrada: arranca desde el enlace (connectionOptions.urlContexts).
   xcrun simctl terminate "$UDID" "$BUNDLE" 2>/dev/null || true
@@ -149,14 +148,13 @@ if [ "$FALLOS" -eq 0 ]; then
     echo "           comprueba que la app abre en Duende Burger. Si no sale, es un fallo."
     AVISOS=1
   fi
-  xcrun simctl io "$UDID" screenshot "$HOME/Desktop/prueba-pidoo-ios${VERSION_SIM}-enlace-cerrada.png" >/dev/null 2>&1 || true
 else
   echo "    saltado: la app no arranca"
 fi
 
 echo
 echo "Consola de la app: $CONSOLA"
-echo "Capturas: ~/Desktop/prueba-pidoo-ios${VERSION_SIM}-*.png"
+echo "Haz una captura del simulador y mandasela a Claude."
 if [ "$FALLOS" -ne 0 ]; then
   echo "RESULTADO: FALLA en iOS $VERSION_SIM. No subas esta version."
   exit 1
