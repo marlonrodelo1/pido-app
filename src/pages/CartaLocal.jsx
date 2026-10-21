@@ -312,6 +312,13 @@ export default function CartaLocal() {
     return salida
   }, [productos, categorias, busqueda, catFiltro])
 
+  // Los chips solo ofrecen categorías que tienen algún plato a la vista, igual que los grupos de
+  // arriba. Sin esto salen chips que no llevan a ningún sitio ("Menús de mediodía" apagados,
+  // "Entrantes" vacía) porque la query de categorías va a propósito sin filtrar `activa`.
+  const categoriasConPlatos = useMemo(
+    () => categorias.filter(c => productos.some(p => p.categoria_id === c.id)),
+    [categorias, productos])
+
   // ¿Este local cobra en la mesa algo distinto de lo que cobra a domicilio? Solo
   // entonces tiene sentido avisar de que "los pedidos a domicilio tienen su propia
   // tarifa": en un local con un único precio (Bar Narciso, que ni siquiera
@@ -553,7 +560,7 @@ export default function CartaLocal() {
       </div>
 
       {/* ── Chips de categoría, sticky (igual que la tienda) ──────────── */}
-      {categorias.length > 1 && (
+      {categoriasConPlatos.length > 1 && (
         <div className="cl-chips" style={{
           position: 'sticky', top: 0, zIndex: 5,
           background: C.cream, borderBottom: `1px solid ${C.cream2}`,
@@ -563,7 +570,7 @@ export default function CartaLocal() {
             padding: '12px 20px', display: 'flex', gap: 8, overflowX: 'auto',
           }}>
             <button onClick={() => setCatFiltro(null)} style={chipStyle(!catFiltro)}>Todos</button>
-            {categorias.map(cat => (
+            {categoriasConPlatos.map(cat => (
               <button
                 key={cat.id}
                 onClick={() => setCatFiltro(catFiltro === cat.id ? null : cat.id)}
