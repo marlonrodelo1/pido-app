@@ -640,7 +640,7 @@ function PromosSection() {
   const [promos, setPromos] = useState([])
   const [loading, setLoading] = useState(true)
   useEffect(() => {
-    supabase.from('promociones_visibles').select('*, establecimientos(nombre, logo_url, latitud, longitud, radio_cobertura_km, activo, estado)')
+    supabase.from('promociones_visibles').select('*, establecimientos(nombre, logo_url, latitud, longitud, radio_cobertura_km, activo, estado, visible_en_marketplace)')
       .eq('activa', true)
       .or('fecha_fin.is.null,fecha_fin.gt.' + new Date().toISOString())
       .then(({ data }) => { setPromos(data || []); setLoading(false) })
@@ -655,6 +655,8 @@ function PromosSection() {
     const e = p.establecimientos
     if (!e) return false
     if (e.activo !== true || e.estado !== 'activo') return false
+    // Fuera del marketplace (Max's): su promo no se anuncia aquí, igual que en el Home.
+    if (e.visible_en_marketplace !== true) return false
     if (perfil?.latitud && perfil?.longitud && e.latitud && e.longitud) {
       const dist = haversineKm(perfil.latitud, perfil.longitud, e.latitud, e.longitud)
       if (dist > (e.radio_cobertura_km || RADIO_DEFAULT)) return false
