@@ -40,7 +40,10 @@ const lightMapStyles = [
 export default function Mapa({ onOpenRest, restaurantesFilter = null }) {
   const { perfil } = useAuth()
   const [establecimientos, setEstablecimientos] = useState([])
-  const [center, setCenter] = useState({ lat: 28.1235, lng: -15.4363 }) // Canarias por defecto
+  // Sin ubicación del cliente el mapa arranca en Tenerife (antes en Las Palmas): la caja de
+  // búsqueda de fetchData() es de ±1° alrededor de este centro y dejaba fuera el norte de la isla.
+  const [center, setCenter] = useState({ lat: 28.4, lng: -16.55 })
+  const [ubicado, setUbicado] = useState(false) // true solo si sabemos dónde está el cliente
   const [selectedEst, setSelectedEst] = useState(null)
   const [geoError, setGeoError] = useState(false)
   const [map, setMap] = useState(null)
@@ -58,9 +61,10 @@ export default function Mapa({ onOpenRest, restaurantesFilter = null }) {
     // Ubicación del usuario
     if (perfil?.latitud && perfil?.longitud) {
       setCenter({ lat: perfil.latitud, lng: perfil.longitud })
+      setUbicado(true)
     } else {
       getCurrentPosition()
-        .then(pos => { setCenter({ lat: pos.lat, lng: pos.lng }); setGeoError(false) })
+        .then(pos => { setCenter({ lat: pos.lat, lng: pos.lng }); setUbicado(true); setGeoError(false) })
         .catch(() => { setGeoError(true) })
     }
   }, [restaurantesFilter])
@@ -189,7 +193,8 @@ export default function Mapa({ onOpenRest, restaurantesFilter = null }) {
             }}
           />
         )}
-        {/* Ubicación del usuario */}
+        {/* Ubicación del usuario (solo si se conoce: sin ella, el punto azul en el centro por defecto engaña) */}
+        {ubicado && (<>
         <MarkerF
           position={center}
           icon={{
@@ -206,6 +211,7 @@ export default function Mapa({ onOpenRest, restaurantesFilter = null }) {
           radius={150}
           options={{ fillColor: '#4285F4', fillOpacity: 0.1, strokeColor: '#4285F4', strokeOpacity: 0.3, strokeWeight: 1 }}
         />
+        </>)}
 
         {/* Establecimientos — marcador con logo */}
         {establecimientos.map(est => {
