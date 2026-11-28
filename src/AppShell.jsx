@@ -1,4 +1,4 @@
-import { useState, useEffect, useRef, lazy, Suspense } from 'react'
+import { useState, useEffect, useLayoutEffect, useRef, lazy, Suspense } from 'react'
 import { useNavigate, useLocation } from 'react-router-dom'
 import { Capacitor } from '@capacitor/core'
 import { supabase } from './lib/supabase'
@@ -52,9 +52,24 @@ function AppContent({ socioData = null, restaurantesFilter = null, restaurantesF
   const [loginOpen, setLoginOpen] = useState(false)
   const [perfilSubInicial, setPerfilSubInicial] = useState(null)
   const { totalItems, setOrigenPedido } = useCart()
-  // Scroll de la Home antes de abrir un restaurante (ver abrirRest/cerrarRest).
-  // Debe declararse aquí, ANTES de los return tempranos (reglas de hooks).
-  const scrollHomePrevio = useRef(0)
+  // La ficha del restaurante es una CAPA encima de la Home (ver el render): su
+  // contenido empieza justo debajo de la cabecera, que sigue visible por encima.
+  // Se mide la cabecera en vez de suponer su alto: cambia con la zona segura del
+  // iPhone y con el ancho. Hooks ANTES de los return tempranos (reglas de hooks).
+  const cabeceraRef = useRef(null)
+  const [altoCabecera, setAltoCabecera] = useState(0)
+  const fichaAbierta = !!restOpen
+  useLayoutEffect(() => {
+    if (!fichaAbierta) return
+    const el = cabeceraRef.current
+    if (!el) return
+    const medir = () => setAltoCabecera(Math.max(0, Math.round(el.getBoundingClientRect().bottom)))
+    medir()
+    const ro = typeof ResizeObserver !== 'undefined' ? new ResizeObserver(medir) : null
+    ro?.observe(el)
+    window.addEventListener('resize', medir)
+    return () => { ro?.disconnect(); window.removeEventListener('resize', medir) }
+  }, [fichaAbierta, loading, onboarded, socioSplash])
 
   // Si NO estamos en el marketplace de un socio (socioData null = /app general),
   // limpiar el contexto socio para que los pedidos NO se etiqueten como del
@@ -177,11 +192,16 @@ function AppContent({ socioData = null, restaurantesFilter = null, restaurantesF
     )
   }
 
-  // El scroll de la Home hay que capturarlo AQUÍ, antes de desmontar la vista:
-  // cuando RestDetalle monta (cargando, página corta) el navegador ya ha
-  // recortado body.scrollTop y se pierde la posición real.
+  // Abrir y cerrar la ficha NO toca el scroll: la Home se queda montada y quieta
+  // debajo de la capa, así que al volver estás exactamente donde estabas.
+  //
+  // ⚠️ NO volver a guardar y recolocar el scroll del <body> a mano (window.scrollTo
+  // / body.scrollTop). Hasta el 28-11-2026 la Home se desmontaba al abrir un
+  // restaurante y, al volver, se recolocaba el scroll varias veces seguidas
+  // mientras la lista cargaba. En el iPhone eso desajustaba lo que se ve de la
+  // zona que recibe los toques: el scroll seguía yendo, pero NINGÚN botón de la
+  // app respondía hasta cerrarla y abrirla.
   function abrirRest(r) {
-    scrollHomePrevio.current = Math.max(window.scrollY, document.body.scrollTop)
     setRestOpen(r); setSeccion('home')
   }
   // Lo llaman el banner de la Home y la ficha del restaurante. Una sola función
@@ -194,16 +214,6 @@ function AppContent({ socioData = null, restaurantesFilter = null, restaurantesF
   }
   function cerrarRest() {
     setRestOpen(null)
-    const objetivo = scrollHomePrevio.current
-    if (objetivo <= 0) return
-    // La Home recarga datos async: reintenta hasta que la altura alcance (~1,2s máx)
-    const restaurar = (intento = 0) => {
-      window.scrollTo(0, objetivo)
-      document.body.scrollTop = objetivo
-      const actual = Math.max(window.scrollY, document.body.scrollTop)
-      if (actual + 5 < objetivo && intento < 8) setTimeout(() => restaurar(intento + 1), 150)
-    }
-    setTimeout(restaurar, 0)
   }
   function handlePedidoCreado(pedido) { setPedidoActivo(pedido); setSeccion('tracking') }
   function handleTrack(pedido) { setPedidoActivo(pedido); setSeccion('tracking') }
@@ -220,7 +230,7 @@ function AppContent({ socioData = null, restaurantesFilter = null, restaurantesF
           contenido se centra con .shell-max: sin esto, en escritorio el botón
           de categoría y los iconos de la derecha quedan pegados a las esquinas
           con 1800px de vacío en medio. */}
-      <div style={{
+      <div ref={cabeceraRef} style={{
         background: 'rgba(250,250,247,0.85)',
         backdropFilter: 'blur(16px) saturate(180%)',
         WebkitBackdropFilter: 'blur(16px) saturate(180%)',
@@ -318,15 +328,15 @@ function AppContent({ socioData = null, restaurantesFilter = null, restaurantesF
           inicio: el mensaje ("monta uno como estos") solo tiene sentido con los
           restaurantes a la vista, y en el perfil o en el tracking sería ruido.
           Fuera también dentro de la tienda de un socio (socioData): ahí el
-          cliente está en la marca de ESE socio y no toca ofrecerle competir. */}
-      {seccion === 'home' && !restOpen && !socioData && <BannerSocios />}
+          cliente está en la marca de ESE socio y no toca ofrecerle competir.
+          Se queda montado con la ficha abierta (la tapa la capa): quitarlo
+          movería la Home de debajo y al volver no estarías donde estabas. */}
+      {seccion === 'home' && !socioData && <BannerSocios />}
 
       <div className="tablet-pad shell-max" style={{ padding: 20, animation: 'fadeIn 0.3s ease' }}>
         <Suspense fallback={SuspenseFallback}>
           {seccion === 'tracking' && pedidoActivo
             ? <Tracking pedido={pedidoActivo} onClose={handleTrackingClose} />
-            : restOpen && seccion === 'home'
-            ? <RestDetalle establecimiento={restOpen} onBack={cerrarRest} onRequireLogin={() => setLoginOpen(true)} onOpenCreadores={abrirCreadores} socioData={socioData} />
             : seccion === 'home'
             ? <Home onOpenRest={abrirRest} categoriaPadre={categoriaPadre} onOpenDirecciones={() => {
                 if (!user) { setLoginOpen(true); return }
@@ -346,6 +356,33 @@ function AppContent({ socioData = null, restaurantesFilter = null, restaurantesF
           }
         </Suspense>
       </div>
+
+      {/* Ficha del restaurante: CAPA con su propio scroll encima de la Home, que
+          sigue montada y quieta debajo. zIndex 45: por debajo de la cabecera y
+          de la barra inferior (50), que siguen visibles como antes; lo que la
+          ficha saca flotando va a <body> (ver `enCapa` en RestDetalle).
+          key: otro restaurante = capa nueva, que nace arriba del todo sin mover
+          ningún scroll a mano. overscrollBehavior: al llegar al final, el tirón
+          no se pasa a la Home de debajo. */}
+      {restOpen && seccion === 'home' && (
+        <div
+          key={restOpen.id}
+          style={{
+            position: 'fixed', inset: 0, zIndex: 45,
+            overflowY: 'auto', overflowX: 'hidden',
+            WebkitOverflowScrolling: 'touch', overscrollBehavior: 'contain',
+            background: 'var(--c-bg)',
+            paddingTop: altoCabecera,
+            paddingBottom: 'calc(64px + 20px + env(safe-area-inset-bottom, 0px))',
+          }}
+        >
+          <div className="tablet-pad shell-max" style={{ padding: 20 }}>
+            <Suspense fallback={SuspenseFallback}>
+              <RestDetalle enCapa establecimiento={restOpen} onBack={cerrarRest} onRequireLogin={() => setLoginOpen(true)} onOpenCreadores={abrirCreadores} socioData={socioData} />
+            </Suspense>
+          </div>
+        </div>
+      )}
 
       <Suspense fallback={null}>
         <Carrito onPedidoCreado={handlePedidoCreado} open={carritoOpen} setOpen={setCarritoOpen} onRequireLogin={() => setLoginOpen(true)} socioData={socioData} />

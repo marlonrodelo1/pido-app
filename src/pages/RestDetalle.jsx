@@ -1,4 +1,5 @@
 import { useState, useEffect } from 'react'
+import { createPortal } from 'react-dom'
 import { ArrowLeft, MapPin, Star, Bike, ShoppingBag, UtensilsCrossed, Plus, Minus, Video } from 'lucide-react'
 import { supabase } from '../lib/supabase'
 import CreadoresEscalera from '../components/CreadoresEscalera'
@@ -205,7 +206,11 @@ function ProductoCard({ p, onOpen, onAddSimple, carrito, updateCantidad, tamanos
 }
 
 /* ─── RestDetalle ─────────────────────────────────────────── */
-export default function RestDetalle({ establecimiento, onBack, modoTienda = false, onRequireLogin, onOpenCreadores = null, socioData = null }) {
+// `enCapa`: la app abre la ficha como una CAPA encima de la Home, con su propio
+// scroll (ver AppShell). Ahí la ficha nace arriba del todo sin tocar el scroll de
+// nadie, y lo que flota (hoja de producto y avisos) se pinta en <body>: dentro de
+// la capa quedaría por DEBAJO de la cabecera y de la barra inferior.
+export default function RestDetalle({ establecimiento, onBack, modoTienda = false, onRequireLogin, onOpenCreadores = null, socioData = null, enCapa = false }) {
   const { addItem, carrito, updateCantidad, totalItems, subtotal } = useCart()
   const { user } = useAuth()
   // Pedir sin cuenta solo en la tienda pública del restaurante: dentro de la app
@@ -270,16 +275,26 @@ export default function RestDetalle({ establecimiento, onBack, modoTienda = fals
 
   useEffect(() => { fetchCarta() }, [est.id])
 
-  // El detalle sustituye a la Home en el mismo scroll: sin esto se abre "a
-  // mitad" (hereda el scroll que llevabas en la lista) con el banner cortado.
-  // Al volver, se restaura el punto de la Home donde estabas.
+  // Fuera de la app (tienda pública) la ficha va en el scroll de la página: sin
+  // esto se abriría "a mitad", heredando el scroll que llevaras.
+  //
+  // ⚠️ En la app (enCapa) NO: la capa nace con su propio scroll a cero. Mover el
+  // scroll del <body> a la fuerza era lo que dejaba la app del iPhone SIN
+  // RESPONDER a ningún toque (28-11-2026): al volver a la Home, AppShell lo
+  // recolocaba varias veces mientras la lista cargaba; lo que se veía y la zona
+  // que recibe los toques se desajustaban, el scroll seguía yendo pero ningún
+  // botón respondía hasta cerrar la app.
   useEffect(() => {
-    // El detalle sustituye a la Home en el mismo scroll (que en esta app vive
-    // en el <body>, no en window): sin esto se abre "a mitad" con el banner
-    // cortado. La restauración al volver la hace AppShell.cerrarRest.
+    if (enCapa) return
     window.scrollTo(0, 0)
     document.body.scrollTop = 0
-  }, [est.id])
+  }, [est.id, enCapa])
+
+  // Lo que flota (hoja de producto y avisos) va a <body> cuando la ficha es una
+  // capa. La letra se fija aquí porque en <body> manda la de la web, no la de la app.
+  const flotante = (nodo) => (enCapa && typeof document !== 'undefined')
+    ? createPortal(<div style={{ fontFamily: "'DM Sans', sans-serif" }}>{nodo}</div>, document.body)
+    : nodo
 
   // Al abrir el restaurante, fuerza una verificacion en directo a Shipday
   // del estado del socio. La edge actualiza socios.en_servicio si difiere
@@ -688,7 +703,7 @@ export default function RestDetalle({ establecimiento, onBack, modoTienda = fals
         )}
       </div>
 
-      {avisoCerrado && (
+      {avisoCerrado && flotante(
         <div style={{
           position: 'fixed', top: 'calc(env(safe-area-inset-top, 0px) + 20px)', left: '50%', transform: 'translateX(-50%)',
           zIndex: 300, padding: '10px 16px', borderRadius: 10,
@@ -703,7 +718,7 @@ export default function RestDetalle({ establecimiento, onBack, modoTienda = fals
         </div>
       )}
 
-      {toastAdded && (
+      {toastAdded && flotante(
         <div style={{
           position: 'fixed', top: 'calc(env(safe-area-inset-top, 0px) + 20px)', left: '50%', transform: 'translateX(-50%)',
           zIndex: 300, padding: '10px 16px', borderRadius: 10,
@@ -893,7 +908,7 @@ export default function RestDetalle({ establecimiento, onBack, modoTienda = fals
       </div>
 
       {/* ── Modal producto (bottom-sheet) ── */}
-      {modal && (
+      {modal && flotante(
         <div
           className="modal-overlay"
           style={{
