@@ -222,6 +222,7 @@ export default function MisPedidos({ onTrack, onOpenCart, restaurantesPermitidos
           tamano: it.tamano || null,
           extras,
           precio_unitario: Math.round(precio * 100) / 100,
+          notas: it.notas || null,
           cantidad: it.cantidad || 1,
           establecimiento_id: pedido.establecimiento_id,
           establecimiento_nombre: est.nombre || pedido.establecimientos?.nombre || '',

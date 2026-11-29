@@ -993,6 +993,7 @@ export default function Carrito({ onPedidoCreado, canal = 'pido', open: openProp
         producto_id: item.producto_id, nombre_producto: item.nombre,
         tamano: item.tamano, extras: extrasFlat,
         precio_unitario: item.precio_unitario, cantidad: item.cantidad,
+        notas: item.notas || null,
       }
     })
 
@@ -1061,7 +1062,7 @@ export default function Carrito({ onPedidoCreado, canal = 'pido', open: openProp
     let socioMkt = null
     try { socioMkt = (typeof window !== 'undefined' && sessionStorage.getItem('pidoo_socio_id')) || null } catch (_) {}
     return JSON.stringify({
-      items: carrito.map(i => [i.producto_id, i.cantidad, i.tamano, i.extras, i.precio_unitario]),
+      items: carrito.map(i => [i.producto_id, i.cantidad, i.tamano, i.extras, i.precio_unitario, i.notas || null]),
       subtotal, envio, propina,
       total: Math.max(0, total - descuentoEfectivo),
       modo: modoEntrega,
@@ -1656,6 +1657,11 @@ export default function Carrito({ onPedidoCreado, canal = 'pido', open: openProp
                         {extrasList.length > 0 && (
                           <div style={{ fontSize: 11, color: C.stone, marginTop: 2, lineHeight: 1.4 }}>
                             {extrasList.join(' · ')}
+                          </div>
+                        )}
+                        {item.notas && (
+                          <div style={{ fontSize: 12, color: C.ink, marginTop: 3, lineHeight: 1.35, fontStyle: 'italic', wordBreak: 'break-word' }}>
+                            «{item.notas}»
                           </div>
                         )}
                         <div style={{ display: 'flex', alignItems: 'baseline', gap: 6, marginTop: 6, flexWrap: 'wrap' }}>

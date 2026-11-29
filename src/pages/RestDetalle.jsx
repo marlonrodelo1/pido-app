@@ -75,7 +75,8 @@ function Chip({ children, tone, dot }) {
 
 /* ─── ProductoCard ────────────────────────────────────────── */
 function ProductoCard({ p, onOpen, onAddSimple, carrito, updateCantidad, tamanos = [], tieneExtras = false, cerrado = false, onIntentoCerrado, getPrecio }) {
-  const enCarritoIdx = carrito.findIndex(i => i.producto_id === p.id)
+  // Solo la línea SIN nota: el +/− de la tarjeta no debe sumar a un "sin ajo".
+  const enCarritoIdx = carrito.findIndex(i => i.producto_id === p.id && !i.notas)
   const enCarrito = enCarritoIdx >= 0 ? carrito[enCarritoIdx] : null
   const minPrecio = tamanos.length > 0 ? Math.min(...tamanos.map(t => t.precio)) : null
   const tieneConfig = tamanos.length > 0 || tieneExtras
@@ -228,6 +229,9 @@ export default function RestDetalle({ establecimiento, onBack, modoTienda = fals
   const [tamSel, setTamSel] = useState(null)
   const [exSel, setExSel] = useState([])
   const [cant, setCant] = useState(1)
+  // Nota del cliente para ESTE producto ("sin ajo"). Viaja en pedido_items.notas,
+  // que el ticket de cocina ya imprime y el panel enseña.
+  const [nota, setNota] = useState('')
   const [loading, setLoading] = useState(true)
   const [catFiltro, setCatFiltro] = useState(null)
   const [prodTamanosMap, setProdTamanosMap] = useState({})
@@ -406,7 +410,7 @@ export default function RestDetalle({ establecimiento, onBack, modoTienda = fals
 
   async function abrirProducto(p) {
     if (cerrado) { mostrarAvisoCerrado(); return }
-    setModal(p); setCant(1); setExSel([]); setTamSel(null)
+    setModal(p); setCant(1); setExSel([]); setTamSel(null); setNota('')
     const { data: tams } = await supabase.from('producto_tamanos').select('*').eq('producto_id', p.id).order('orden')
     setTamanos(tams || [])
     if (tams && tams.length > 0) setTamSel(0)
@@ -451,6 +455,7 @@ export default function RestDetalle({ establecimiento, onBack, modoTienda = fals
       extras: extrasRich,
       precio_unitario: precioTotal() / cant,
       precio_antes_unitario: precioAntesDe(precioTotal() / cant, factorOferta(modal)),
+      notas: nota.trim().slice(0, 200) || null,
       cantidad: cant,
       establecimiento_id: est.id,
       establecimiento_nombre: est.nombre,
@@ -1102,6 +1107,27 @@ export default function RestDetalle({ establecimiento, onBack, modoTienda = fals
                     }}
                   ><Plus size={14} strokeWidth={2.4} /></button>
                 </div>
+              </div>
+
+              <div style={{ marginTop: 18 }}>
+                <label htmlFor="nota-producto" style={{ display: 'block', fontSize: 13, fontWeight: 600, color: C.stone, marginBottom: 6 }}>
+                  Notas para la cocina <span style={{ fontWeight: 400 }}>(opcional)</span>
+                </label>
+                {/* fontSize 16: con menos, el iPhone hace zoom al escribir */}
+                <textarea
+                  id="nota-producto"
+                  value={nota}
+                  onChange={e => setNota(e.target.value.slice(0, 200))}
+                  maxLength={200}
+                  rows={2}
+                  placeholder="Ej.: sin ajo, bien hecha…"
+                  style={{
+                    width: '100%', boxSizing: 'border-box', padding: '10px 12px',
+                    borderRadius: 12, border: `1px solid ${C.border}`, background: '#fff',
+                    fontFamily: 'inherit', fontSize: 16, color: C.ink, lineHeight: 1.4,
+                    resize: 'none', outline: 'none',
+                  }}
+                />
               </div>
             </div>
             </div>

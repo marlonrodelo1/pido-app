@@ -62,6 +62,7 @@ export function CartProvider({ children }) {
       i.producto_id === item.producto_id &&
       (i.tamano || null) === (item.tamano || null) &&
       extrasSignature(i.extras) === sig &&
+      (i.notas || null) === (item.notas || null) &&   // "sin ajo" y normal no se juntan
       Math.abs((i.precio_unitario || 0) - (item.precio_unitario || 0)) < 0.001
     )
     if (idx >= 0) {
