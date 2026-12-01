@@ -11,6 +11,7 @@ import Login from './pages/Login'
 import SplashPidoo from './components/SplashPidoo'
 import BottomNav from './components/BottomNav'
 import BannerSocios from './components/BannerSocios'
+import RedesSocio from './components/RedesSocio'
 import CompletarTelefono from './components/CompletarTelefono'
 
 // Lazy-loaded routes (code splitting)
@@ -332,6 +333,8 @@ function AppContent({ socioData = null, restaurantesFilter = null, restaurantesF
           Se queda montado con la ficha abierta (la tapa la capa): quitarlo
           movería la Home de debajo y al volver no estarías donde estabas. */}
       {seccion === 'home' && !socioData && <BannerSocios />}
+      {/* En la tienda de un socio, en su lugar, sus redes (Instagram, TikTok, web). */}
+      {seccion === 'home' && socioData && <RedesSocio redes={socioData.redes} />}
 
       <div className="tablet-pad shell-max" style={{ padding: 20, animation: 'fadeIn 0.3s ease' }}>
         <Suspense fallback={SuspenseFallback}>
