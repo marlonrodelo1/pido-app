@@ -448,15 +448,20 @@ function AppContent({ socioData = null, restaurantesFilter = null, restaurantesF
 export default function AppShell({ socioData = null, restaurantesFilter = null, restaurantesFlags = null }) {
   // El aviso de "Añade tu teléfono" espera a que termine el logo animado: si no,
   // salía encima de él nada más abrir la app.
-  const [splashHecho, setSplashHecho] = useState(false)
+  // En la tienda de un socio no hay logo de Pidoo: abre con SU bienvenida.
+  const [splashHecho, setSplashHecho] = useState(() => !!socioData)
   return (
     <AuthProvider>
       <CartProvider>
         {/* El logo que se dibuja solo. Va SOLO en el shell de la app, no en la
             landing ni en la tienda pública: ahí el visitante viene de un enlace
             y meterle una animación de tres segundos por delante es perder la
-            visita. */}
-        <SplashPidoo onDone={() => setSplashHecho(true)} />
+            visita.
+            1-dic-2026: tampoco en la tienda de un socio (pidoo.es/s/<slug>, que también
+            usa este AppShell). Salía ENCIMA de la bienvenida del socio y, como el tiempo de
+            esa bienvenida corría por debajo, al cliente nuevo casi no le llegaba a salir
+            (ni su logo y textos, ni su imagen de bienvenida). */}
+        {!socioData && <SplashPidoo onDone={() => setSplashHecho(true)} />}
         <AppContent socioData={socioData} restaurantesFilter={restaurantesFilter} restaurantesFlags={restaurantesFlags} splashHecho={splashHecho} />
       </CartProvider>
     </AuthProvider>
