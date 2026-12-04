@@ -16,6 +16,7 @@ import CompletarTelefono from './components/CompletarTelefono'
 
 // Lazy-loaded routes (code splitting)
 const Onboarding = lazy(() => import('./pages/Onboarding'))
+const Presentacion = lazy(() => import('./pages/Presentacion'))
 const Home = lazy(() => import('./pages/Home'))
 const RestDetalle = lazy(() => import('./pages/RestDetalle'))
 const Carrito = lazy(() => import('./pages/Carrito'))
@@ -40,11 +41,22 @@ function AppContent({ socioData = null, restaurantesFilter = null, restaurantesF
   const navigate = useNavigate()
   const location = useLocation()
   const { user, loading } = useAuth()
-  const [onboarded, setOnboarded] = useState(() => !!localStorage.getItem('pido_onboarded'))
+  // Presentación (4 dic 2026): la ve quien abre por primera vez la app DESCARGADA
+  // (pages/Presentacion.jsx). Sustituye al selector Comida / Farmacia / Marketplace:
+  // solo hay restaurantes de comida y quien elegía las otras dos veía la app vacía.
+  // Misma marca `pido_onboarded`, así quien ya tenía la app no la ve al actualizar.
+  // En la web no sale (entra directo a los restaurantes); /app?presentacion la enseña
+  // igualmente, para verla y para las capturas.
+  const [onboarded, setOnboarded] = useState(() => {
+    try { if (new URLSearchParams(window.location.search).has('presentacion')) return false } catch (_) {}
+    return !!localStorage.getItem('pido_onboarded') || !Capacitor.isNativePlatform()
+  })
   // Splash del marketplace del socio: se muestra al abrir su tienda (haya o no
   // onboarding previo), unos segundos, con su branding. En la app general = false.
   const [socioSplash, setSocioSplash] = useState(() => !!socioData)
-  const [categoriaPadre, setCategoriaPadre] = useState(() => localStorage.getItem('pido_categoria') || null)
+  // Solo existe la categoría comida (ver arriba). Se fija aquí y no se lee de
+  // localStorage: quien eligió Farmacia o Marketplace en su día seguía viendo la Home vacía.
+  const categoriaPadre = 'comida'
   const [seccion, setSeccion] = useState('home')
   const [restOpen, setRestOpen] = useState(null)
   const [pedidoActivo, setPedidoActivo] = useState(null)
@@ -161,6 +173,18 @@ function AppContent({ socioData = null, restaurantesFilter = null, restaurantesF
     return () => { cancelado = true }
   }, [location.pathname, socioData])
 
+  function terminarPresentacion() {
+    try { localStorage.setItem('pido_onboarded', '1'); localStorage.setItem('pido_categoria', 'comida') } catch (_) {}
+    setOnboarded(true)
+  }
+
+  // Abierta desde el enlace de un restaurante sin haber visto la presentación:
+  // se da por vista. El efecto del deep link deja la URL en /app al abrir la
+  // ficha y, sin esto, la presentación aparecería tapándola.
+  useEffect(() => {
+    if (!onboarded && slugDeRutaApp(location.pathname)) terminarPresentacion()
+  }, [location.pathname, onboarded])
+
   if (loading) {
     return <div style={{ ...shellStyle, minHeight: '100vh' }} />
   }
@@ -174,7 +198,7 @@ function AppContent({ socioData = null, restaurantesFilter = null, restaurantesF
         <style>{globalCss}</style>
         <Suspense fallback={SuspenseFallback}>
           <Onboarding socioData={socioData} onComplete={() => {
-            setCategoriaPadre('comida'); setOnboarded(true); setSocioSplash(false)
+            setOnboarded(true); setSocioSplash(false)
             localStorage.setItem('pido_onboarded', '1'); localStorage.setItem('pido_categoria', 'comida')
           }} />
         </Suspense>
@@ -182,12 +206,14 @@ function AppContent({ socioData = null, restaurantesFilter = null, restaurantesF
     )
   }
 
-  if (!onboarded) {
+  // Si la app se abre desde el enlace de un restaurante, no se le pone la
+  // presentación delante: va directo a ese restaurante (el efecto de arriba la da por vista).
+  if (!onboarded && !slugDeRutaApp(location.pathname)) {
     return (
       <div style={shellStyle}>
         <style>{globalCss}</style>
         <Suspense fallback={SuspenseFallback}>
-          <Onboarding onComplete={cat => { setCategoriaPadre(cat); setOnboarded(true); localStorage.setItem('pido_onboarded', '1'); localStorage.setItem('pido_categoria', cat) }} />
+          <Presentacion onTerminar={terminarPresentacion} />
         </Suspense>
       </div>
     )
@@ -220,9 +246,6 @@ function AppContent({ socioData = null, restaurantesFilter = null, restaurantesF
   function handleTrack(pedido) { setPedidoActivo(pedido); setSeccion('tracking') }
   function handleTrackingClose() { setPedidoActivo(null); setSeccion('home') }
 
-  const catEmoji = categoriaPadre === 'comida' ? '🍕' : categoriaPadre === 'farmacia' ? '💊' : '🛒'
-  const catLabel = categoriaPadre === 'comida' ? 'Comida' : categoriaPadre === 'farmacia' ? 'Farmacia' : 'Market'
-
   return (
     <div style={{ ...shellStyle, minHeight: '100vh', position: 'relative', paddingBottom: 'calc(64px + 20px + env(safe-area-inset-bottom, 0px))' }}>
       <style>{globalCss}</style>
@@ -253,15 +276,10 @@ function AppContent({ socioData = null, restaurantesFilter = null, restaurantesF
               )}
             </div>
           )}
+          {/* Antes aquí iba el botón «🍕 Comida ▼», que volvía a abrir el selector de
+              categoría. Ya no hay selector (solo hay comida): va el logo. */}
           {!socioData && (
-            <button onClick={() => setOnboarded(false)} style={{
-              display: 'flex', alignItems: 'center', gap: 4, padding: '4px 10px',
-              borderRadius: 8, border: '1px solid var(--c-border)', background: 'var(--c-surface2)',
-              fontSize: 11, fontWeight: 700, cursor: 'pointer', fontFamily: 'inherit', color: 'var(--c-text)',
-            }}>
-              {catEmoji} {catLabel}
-              <span style={{ fontSize: 8, marginLeft: 2, color: 'var(--c-muted)' }}>▼</span>
-            </button>
+            <img src="/logo-cliente-t.png" alt="Pidoo" style={{ height: 24, width: 'auto', display: 'block' }} />
           )}
         </div>
         <div style={{ display: 'flex', alignItems: 'center', gap: 8 }}>

@@ -1,0 +1,353 @@
+/*
+ * Presentación del cliente (Presentacion.jsx). Misma receta que la de Pidoo Socio
+ * (pido-panel-socio/src/pages/presentacion.css + carruselFotos.css): dos filas de
+ * platos que pasan solas en sentidos contrarios y tres pantallas con scroll-snap,
+ * sin librerías.
+ *
+ * Cada fila lleva sus fotos DOS veces seguidas y se desplaza la mitad de su ancho:
+ * el final empalma con el principio sin salto. El fundido es una máscara (opacidad),
+ * no un color. El carrusel se queda con el alto que sobra: en un móvil alto, dos
+ * filas de 104 px; en uno bajo, una; con casi nada, ninguna (consultas de
+ * contenedor, que miden el propio carrusel y no la pantalla).
+ */
+
+.pres-raiz {
+  height: 100vh;
+  height: 100dvh;
+  display: flex;
+  flex-direction: column;
+  background: var(--c-bg);
+  color: var(--c-text);
+  padding-top: env(safe-area-inset-top);
+  padding-bottom: calc(20px + env(safe-area-inset-bottom));
+  overflow: hidden;
+  box-sizing: border-box;
+}
+
+.pres-arriba {
+  flex: none;
+  height: 52px;
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  padding: 0 12px 0 20px;
+}
+
+.pres-saltar {
+  height: 44px;
+  padding: 0 12px;
+  border: none;
+  border-radius: 10px;
+  background: none;
+  color: var(--c-muted);
+  font: inherit;
+  font-size: 15px;
+  font-weight: 700;
+  cursor: pointer;
+}
+
+/* ─── Carrusel de platos ─── */
+
+@keyframes pres-avanza {
+  from { transform: translateX(0); }
+  to { transform: translateX(-50%); }
+}
+
+.pres-carrusel {
+  container-type: size;
+  display: flex;
+  flex: 1 1 0%;
+  min-height: 64px;
+}
+
+.pres-fundido {
+  display: flex;
+  width: 100%;
+  height: 100%;
+  flex-direction: column;
+  justify-content: center;
+  gap: 10px;
+  overflow: hidden;
+  -webkit-mask-image:
+    linear-gradient(to bottom, transparent 0%, black 10%, black 60%, transparent 100%),
+    linear-gradient(to right, transparent 0%, black 12%, black 88%, transparent 100%);
+  -webkit-mask-composite: source-in;
+  mask-image:
+    linear-gradient(to bottom, transparent 0%, black 10%, black 60%, transparent 100%),
+    linear-gradient(to right, transparent 0%, black 12%, black 88%, transparent 100%);
+  mask-composite: intersect;
+}
+
+.pres-fila {
+  flex: none;
+  height: min(104px, calc(50% - 5px));
+}
+
+.pres-pista {
+  display: flex;
+  width: max-content;
+  height: 100%;
+  animation: pres-avanza 70s linear infinite;
+  will-change: transform;
+}
+
+.pres-pista-inversa {
+  animation-direction: reverse;
+  animation-duration: 85s;
+}
+
+.pres-tanda {
+  display: flex;
+  height: 100%;
+  gap: 10px;
+  padding-right: 10px;
+}
+
+.pres-foto {
+  height: 100%;
+  aspect-ratio: 1;
+  border-radius: 14px;
+  object-fit: cover;
+  background: var(--c-surface2);
+  user-select: none;
+  -webkit-user-select: none;
+}
+
+@container (max-height: 150px) {
+  .pres-fundido {
+    -webkit-mask-image:
+      linear-gradient(to bottom, black 0%, black 72%, transparent 100%),
+      linear-gradient(to right, transparent 0%, black 12%, black 88%, transparent 100%);
+    mask-image:
+      linear-gradient(to bottom, black 0%, black 72%, transparent 100%),
+      linear-gradient(to right, transparent 0%, black 12%, black 88%, transparent 100%);
+  }
+  .pres-fila { height: min(104px, 100%); }
+  .pres-fila + .pres-fila { display: none; }
+}
+
+@container (max-height: 56px) {
+  .pres-fila { display: none; }
+}
+
+/* ─── Pantallas (scroll-snap) ─── */
+
+.pres-carril {
+  display: flex;
+  flex: 0 1 auto;
+  min-height: 0;
+  overflow-x: auto;
+  overflow-y: hidden;
+  scroll-snap-type: x mandatory;
+  overscroll-behavior-x: contain;
+  scrollbar-width: none;
+}
+.pres-carril::-webkit-scrollbar { display: none; }
+
+.pres-pantalla {
+  flex: none;
+  width: 100%;
+  scroll-snap-align: center;
+  scroll-snap-stop: always;
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+}
+
+/* Las tres pantallas miden lo que la más alta: las piezas se quedan con lo que
+   sobra y se pegan al texto, así el título cae a la misma altura en las tres. */
+.pres-pantalla-dentro {
+  width: 100%;
+  max-width: 480px;
+  flex: 1 1 auto;
+  display: flex;
+  flex-direction: column;
+  min-height: 0;
+}
+
+.pres-piezas {
+  flex: 1 1 auto;
+  min-height: 0;
+  overflow: hidden;
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  justify-content: flex-end;
+  gap: 10px;
+  padding: 4px 24px 0;
+}
+
+.pres-texto {
+  padding: 22px 26px 0;
+  display: flex;
+  flex-direction: column;
+  gap: 10px;
+}
+
+.pres-titulo {
+  margin: 0;
+  font-size: 29px;
+  line-height: 1.12;
+  font-weight: 800;
+  letter-spacing: -0.025em;
+  text-wrap: balance;
+}
+
+.pres-parrafo {
+  margin: 0;
+  font-size: 16px;
+  line-height: 1.5;
+  color: var(--c-muted);
+  text-wrap: pretty;
+}
+
+@media (max-height: 700px) {
+  .pres-titulo { font-size: 25px; }
+  .pres-parrafo { font-size: 15px; }
+  .pres-texto { padding-top: 16px; }
+}
+
+/* Las piezas entran una detrás de otra cuando su pantalla se ve. */
+.pres-pieza {
+  width: 100%;
+  box-sizing: border-box;
+  background: var(--c-surface);
+  border: 1px solid var(--c-border);
+  border-radius: 14px;
+  padding: 13px 14px;
+  box-shadow: var(--c-shadow);
+  opacity: 0;
+  transform: translateY(10px);
+  transition: opacity 420ms ease, transform 420ms ease;
+  transition-delay: calc(var(--orden, 0) * 110ms);
+}
+.pres-pantalla[data-visible='true'] .pres-pieza {
+  opacity: 1;
+  transform: none;
+}
+
+/* Iconos del restaurante y de la casa encima del mini mapa. */
+.pres-pin {
+  position: absolute;
+  transform: translate(-50%, -50%);
+  display: flex;
+  pointer-events: none;
+}
+
+/* El paso «De camino» late, como en el seguimiento de verdad. */
+@keyframes pres-late {
+  0% { box-shadow: 0 0 0 0 rgba(197, 86, 44, 0.45); }
+  70% { box-shadow: 0 0 0 8px rgba(197, 86, 44, 0); }
+  100% { box-shadow: 0 0 0 0 rgba(197, 86, 44, 0); }
+}
+.pres-latido {
+  margin-left: auto;
+  width: 8px;
+  height: 8px;
+  border-radius: 999px;
+  background: var(--c-primary);
+  animation: pres-late 1.6s ease-out infinite;
+}
+
+/* Bandera de Canarias ondeando: la tela gira un poco sobre el mástil y un brillo
+   la recorre, como cuando le da el viento. */
+.pres-bandera {
+  flex: none;
+  display: flex;
+  align-items: flex-start;
+  width: 46px;
+  height: 40px;
+}
+.pres-mastil {
+  flex: none;
+  width: 3px;
+  height: 40px;
+  border-radius: 2px;
+  background: linear-gradient(90deg, #A69A86, #7C715F);
+}
+.pres-tela {
+  position: relative;
+  display: flex;
+  width: 40px;
+  height: 27px;
+  margin-top: 2px;
+  border-radius: 0 3px 3px 0;
+  overflow: hidden;
+  box-shadow: 0 1px 4px rgba(26, 24, 21, 0.18), inset 0 0 0 1px rgba(26, 24, 21, 0.06);
+  transform-origin: left center;
+  animation: pres-ondea 3.4s ease-in-out infinite;
+}
+.pres-tela > span { flex: 1; }
+.pres-tela::after {
+  content: '';
+  position: absolute;
+  inset: 0;
+  background: linear-gradient(100deg, transparent 25%, rgba(255, 255, 255, 0.5) 45%, rgba(26, 24, 21, 0.10) 62%, transparent 80%);
+  background-size: 260% 100%;
+  animation: pres-brillo 3.4s ease-in-out infinite;
+}
+@keyframes pres-ondea {
+  0%, 100% { transform: perspective(140px) rotateY(0deg) skewY(0deg); }
+  50% { transform: perspective(140px) rotateY(-16deg) skewY(-3deg); }
+}
+@keyframes pres-brillo {
+  from { background-position: 130% 0; }
+  to { background-position: -130% 0; }
+}
+
+/* ─── Abajo ─── */
+
+.pres-abajo {
+  flex: none;
+  width: 100%;
+  max-width: 480px;
+  margin: 0 auto;
+  box-sizing: border-box;
+  padding: 22px 22px 0;
+  display: flex;
+  flex-direction: column;
+  gap: 18px;
+}
+
+.pres-puntos {
+  display: flex;
+  justify-content: center;
+  gap: 6px;
+}
+.pres-punto {
+  height: 6px;
+  width: 6px;
+  border-radius: 999px;
+  background: var(--c-border-strong, #D8CDB8);
+  transition: width 300ms ease, background-color 300ms ease;
+}
+.pres-punto-activo {
+  width: 22px;
+  background: var(--c-primary);
+}
+
+.pres-boton {
+  height: 52px;
+  width: 100%;
+  border: none;
+  border-radius: 14px;
+  font: inherit;
+  font-size: 16px;
+  font-weight: 800;
+  cursor: pointer;
+  background: var(--c-surface2);
+  color: var(--c-text);
+}
+.pres-boton-final {
+  background: var(--c-primary);
+  color: #FFFFFF;
+  box-shadow: 0 8px 20px rgba(197, 86, 44, 0.25);
+}
+
+@media (prefers-reduced-motion: reduce) {
+  .pres-pista { animation: none; }
+  .pres-pieza { transition: none; }
+  .pres-punto { transition: none; }
+  .pres-latido { animation: none; }
+  .pres-tela, .pres-tela::after { animation: none; }
+}
