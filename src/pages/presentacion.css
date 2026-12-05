@@ -7,21 +7,34 @@
  * Cada fila lleva sus fotos DOS veces seguidas y se desplaza la mitad de su ancho:
  * el final empalma con el principio sin salto. El fundido es una máscara (opacidad),
  * no un color. El carrusel se queda con el alto que sobra: en un móvil alto, dos
- * filas de 104 px; en uno bajo, una; con casi nada, ninguna (consultas de
+ * filas de hasta 124 px; en uno bajo, una; con casi nada, ninguna (consultas de
  * contenedor, que miden el propio carrusel y no la pantalla).
  */
 
+/* Fija a la pantalla, no al body: el body ya lleva de padding los márgenes de la
+   barra de estado y de la de abajo (index.css), y con height:100dvh dentro de él se
+   sumaban dos veces → hueco arriba, scroll y el botón metido por debajo (iPhone,
+   build 31). Así mide justo la pantalla y pone él sus márgenes, una sola vez. */
 .pres-raiz {
-  height: 100vh;
-  height: 100dvh;
+  position: fixed;
+  inset: 0;
+  z-index: 200;
   display: flex;
   flex-direction: column;
   background: var(--c-bg);
   color: var(--c-text);
   padding-top: env(safe-area-inset-top);
-  padding-bottom: calc(20px + env(safe-area-inset-bottom));
+  padding-bottom: max(16px, calc(env(safe-area-inset-bottom) + 8px));
   overflow: hidden;
+  overscroll-behavior: none;
+  touch-action: pan-x;
   box-sizing: border-box;
+}
+
+/* Android: MainActivity ya coloca la app debajo de la barra de estado, pero el
+   WebView sigue diciendo que hay margen arriba (mismo caso que body en index.css). */
+html.cap-android .pres-raiz {
+  padding-top: 0;
 }
 
 .pres-arriba {
@@ -80,7 +93,7 @@
 
 .pres-fila {
   flex: none;
-  height: min(104px, calc(50% - 5px));
+  height: min(124px, calc(50% - 5px));
 }
 
 .pres-pista {
@@ -122,7 +135,7 @@
       linear-gradient(to bottom, black 0%, black 72%, transparent 100%),
       linear-gradient(to right, transparent 0%, black 12%, black 88%, transparent 100%);
   }
-  .pres-fila { height: min(104px, 100%); }
+  .pres-fila { height: min(124px, 100%); }
   .pres-fila + .pres-fila { display: none; }
 }
 
